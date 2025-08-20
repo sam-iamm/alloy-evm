@@ -1,7 +1,7 @@
 //! Block execution abstraction.
 
 use crate::{
-    Database, Evm, EvmFactory, FromRecoveredTx, FromTxWithEncoded, IntoTxEnv, RecoveredTx,
+    evm::NoDbConstraints, Database, Evm, EvmFactory, FromRecoveredTx, FromTxWithEncoded, IntoTxEnv, RecoveredTx,
 };
 use alloc::{boxed::Box, vec::Vec};
 use alloy_eips::eip7685::Requests;
@@ -282,6 +282,7 @@ where
         Receipt = F::Receipt,
     >,
     DB: Database + 'a,
+    F::EvmFactory: EvmFactory<DBConstraints = NoDbConstraints>,
     I: Inspector<<F::EvmFactory as EvmFactory>::Context<&'a mut State<DB>>> + 'a,
 {
 }
@@ -290,6 +291,7 @@ impl<'a, F, DB, I, T> BlockExecutorFor<'a, F, DB, I> for T
 where
     F: BlockExecutorFactory,
     DB: Database + 'a,
+    F::EvmFactory: EvmFactory<DBConstraints = NoDbConstraints>,
     I: Inspector<<F::EvmFactory as EvmFactory>::Context<&'a mut State<DB>>> + 'a,
     T: BlockExecutor<
         Evm = <F::EvmFactory as EvmFactory>::Evm<&'a mut State<DB>, I>,
@@ -421,5 +423,6 @@ pub trait BlockExecutorFactory: 'static {
     ) -> impl BlockExecutorFor<'a, Self, DB, I>
     where
         DB: Database + 'a,
+        Self::EvmFactory: EvmFactory<DBConstraints = NoDbConstraints>,
         I: Inspector<<Self::EvmFactory as EvmFactory>::Context<&'a mut State<DB>>> + 'a;
 }

@@ -9,7 +9,9 @@
 
 extern crate alloc;
 
-use alloy_evm::{precompiles::PrecompilesMap, Database, Evm, EvmEnv, EvmFactory};
+use alloy_evm::{
+    evm::NoDbConstraints, precompiles::PrecompilesMap, Database, Evm, EvmEnv, EvmFactory,
+};
 use alloy_primitives::{Address, Bytes};
 use core::{
     fmt::Debug,
@@ -158,6 +160,7 @@ where
 pub struct OpEvmFactory;
 
 impl EvmFactory for OpEvmFactory {
+    type DBConstraints = NoDbConstraints;
     type Evm<DB: Database, I: Inspector<OpContext<DB>>> = OpEvm<DB, I, Self::Precompiles>;
     type Context<DB: Database> = OpContext<DB>;
     type Tx = OpTransaction<TxEnv>;
