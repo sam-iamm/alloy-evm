@@ -191,10 +191,21 @@ pub trait Evm {
     fn components_mut(&mut self) -> (&mut Self::DB, &mut Self::Inspector, &mut Self::Precompiles);
 }
 
+/// Db constraints checking trait.
+pub trait DbConstraintsCheck<C> {}
+
+/// No Db constraints.
+pub struct NoDbConstraints;
+
+impl<T: Database> DbConstraintsCheck<NoDbConstraints> for T {}
+
 /// A type responsible for creating instances of an ethereum virtual machine given a certain input.
 pub trait EvmFactory {
+    /// Constraints on the database type.
+    type DBConstraints;
+
     /// The EVM type that this factory creates.
-    type Evm<DB: Database, I: Inspector<Self::Context<DB>>>: Evm<
+    type Evm<DB: Database + DbConstraintsCheck<Self::DBConstraints>, I: Inspector<Self::Context<DB>>>: Evm<
         DB = DB,
         Tx = Self::Tx,
         HaltReason = Self::HaltReason,
@@ -205,7 +216,10 @@ pub trait EvmFactory {
     >;
 
     /// The EVM context for inspectors
-    type Context<DB: Database>: ContextTr<Db = DB, Journal: JournalExt>;
+    type Context<DB: Database + DbConstraintsCheck<Self::DBConstraints>>: ContextTr<
+        Db = DB,
+        Journal: JournalExt,
+    >;
     /// Transaction environment.
     type Tx: IntoTxEnv<Self::Tx>;
     /// EVM error. See [`Evm::Error`].
@@ -218,7 +232,7 @@ pub trait EvmFactory {
     type Precompiles;
 
     /// Creates a new instance of an EVM.
-    fn create_evm<DB: Database>(
+    fn create_evm<DB: Database + DbConstraintsCheck<Self::DBConstraints>>(
         &self,
         db: DB,
         evm_env: EvmEnv<Self::Spec>,
@@ -228,7 +242,10 @@ pub trait EvmFactory {
     ///
     /// Note: It is expected that the [`Inspector`] is usually provided as `&mut Inspector` so that
     /// it remains owned by the call site when [`Evm::transact`] is invoked.
-    fn create_evm_with_inspector<DB: Database, I: Inspector<Self::Context<DB>>>(
+    fn create_evm_with_inspector<
+        DB: Database + DbConstraintsCheck<Self::DBConstraints>,
+        I: Inspector<Self::Context<DB>>,
+    >(
         &self,
         db: DB,
         input: EvmEnv<Self::Spec>,
@@ -246,7 +263,7 @@ pub trait EvmFactoryExt: EvmFactory {
         fused_inspector: I,
     ) -> TxTracer<Self::Evm<DB, I>>
     where
-        DB: Database + DatabaseCommit,
+        DB: Database + DatabaseCommit + DbConstraintsCheck<Self::DBConstraints>,
         I: Inspector<Self::Context<DB>> + Clone,
     {
         TxTracer::new(self.create_evm_with_inspector(db, input, fused_inspector))

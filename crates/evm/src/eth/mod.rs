@@ -1,6 +1,11 @@
 //! Ethereum EVM implementation.
 
-use crate::{env::EvmEnv, evm::EvmFactory, precompiles::PrecompilesMap, Database, Evm};
+use crate::{
+    env::EvmEnv,
+    evm::{EvmFactory, NoDbConstraints},
+    precompiles::PrecompilesMap,
+    Database, Evm,
+};
 use alloy_primitives::{Address, Bytes};
 use core::{
     fmt::Debug,
@@ -174,6 +179,7 @@ where
 pub struct EthEvmFactory;
 
 impl EvmFactory for EthEvmFactory {
+    type DBConstraints = NoDbConstraints;
     type Evm<DB: Database, I: Inspector<EthEvmContext<DB>>> = EthEvm<DB, I, Self::Precompiles>;
     type Context<DB: Database> = Context<BlockEnv, TxEnv, CfgEnv, DB>;
     type Tx = TxEnv;
